@@ -25,19 +25,19 @@ export const DECODING_PRESETS = {
 
 export const QUICK_SAMPLES = [
   {
-    label: "Công nghệ AI",
+    label: "AI technology",
     text: "Neural machine translation uses encoder-decoder architectures with attention mechanisms to produce fluent translations across languages.",
   },
   {
-    label: "Học thuật",
+    label: "Academic",
     text: "Clean parallel datasets and careful evaluation metrics such as SacreBLEU and chrF++ are essential for reproducible research.",
   },
   {
-    label: "Đa đoạn văn",
+    label: "Multiple paragraphs",
     text: "Vietnam has a rapidly growing technology ecosystem with talented engineers.\n\nMany universities and research labs are investing heavily in natural language processing and artificial intelligence.",
   },
   {
-    label: "Giao tiếp hằng ngày",
+    label: "Everyday conversation",
     text: "Good morning! Could you please recommend a quiet coffee shop near the university where we can review our project?",
   },
 ];

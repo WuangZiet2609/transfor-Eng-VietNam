@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>En–Vi NMT Studio | Dịch máy Anh–Việt</title>
+  <title>En–Vi NMT Studio | English–Vietnamese Translation</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -28,34 +28,34 @@
           </div>
         </div>
 
-        <nav class="nav-tabs" role="tablist" aria-label="Chức năng chính">
+        <nav class="nav-tabs" role="tablist" aria-label="Main navigation">
           <button class="nav-tab active" role="tab" aria-selected="true" data-tab="translate">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7"/><path d="M9 3v2c0 4.4-2.2 8-5 8"/><path d="M5 9c0 2.1 2.9 3.7 6.5 3.9"/><path d="M12 20l4-9 4 9"/><path d="M13.5 17h5"/></svg>
-            <span>Dịch văn bản</span>
+            <span>Translate</span>
           </button>
           <button class="nav-tab" role="tab" aria-selected="false" data-tab="compare">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>
-            <span>So sánh mô hình</span>
+            <span>Compare Models</span>
           </button>
           <button class="nav-tab" role="tab" aria-selected="false" data-tab="batch">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>Dịch tệp hàng loạt</span>
+            <span>Batch File Translation</span>
           </button>
           <button class="nav-tab" role="tab" aria-selected="false" data-tab="experiments">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            <span>Bảng thí nghiệm</span>
+            <span>Experiments</span>
           </button>
         </nav>
 
         <div class="topbar-actions">
-          <button id="statusPill" class="status-pill status-loading" type="button" title="Kiểm tra trạng thái API">
+          <button id="statusPill" class="status-pill status-loading" type="button" title="Check API status">
             <span class="status-dot"></span>
-            <span id="statusText">Đang kết nối...</span>
+            <span id="statusText">Connecting…</span>
           </button>
-          <a href="/docs" target="_blank" rel="noopener" class="icon-btn" title="Tài liệu OpenAPI (Swagger)">
+          <a href="/docs" target="_blank" rel="noopener" class="icon-btn" title="OpenAPI documentation (Swagger)">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
           </a>
-          <button id="themeToggle" class="icon-btn" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <button id="themeToggle" class="icon-btn" type="button" title="Switch light or dark theme" aria-label="Switch light or dark theme">
             <svg id="themeIconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
@@ -69,28 +69,28 @@
       <section id="tab-translate" class="tab-panel active" role="tabpanel">
         <div class="control-bar">
           <div class="control-group">
-            <label class="field-label" for="translateModelSelect">Mô hình</label>
+            <label class="field-label" for="translateModelSelect">Translation model</label>
             <select id="translateModelSelect" class="select-input"></select>
           </div>
 
           <div class="control-group">
-            <label class="field-label" for="translatePresetSelect">Chiến lược giải mã</label>
+            <label class="field-label" for="translatePresetSelect">Decoding preset</label>
             <select id="translatePresetSelect" class="select-input">
               <option value="balanced_beam">Balanced Beam (4 beams)</option>
               <option value="fast_greedy">Fast Greedy (1 beam)</option>
               <option value="high_quality_beam">High Quality (6 beams)</option>
-              <option value="custom">Tùy chỉnh (Custom)</option>
+              <option value="custom">Custom</option>
             </select>
           </div>
 
           <div class="control-actions">
             <button id="toggleDecodingBtn" class="btn btn-ghost" type="button" aria-expanded="false">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span>Tham số nâng cao</span>
+              <span>Advanced settings</span>
             </button>
             <button id="toggleHistoryBtn" class="btn btn-ghost" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>Lịch sử (<span id="historyCount">0</span>)</span>
+              <span>History (<span id="historyCount">0</span>)</span>
             </button>
           </div>
         </div>
@@ -131,7 +131,7 @@
 
         <!-- Quick Samples -->
         <div class="samples-strip">
-          <span class="samples-label">Ví dụ nhanh:</span>
+          <span class="samples-label">Examples</span>
           <div id="sampleChips" class="chips-row"></div>
         </div>
 
@@ -141,23 +141,23 @@
             <div class="pane-header">
               <div class="lang-badge">
                 <span class="lang-code">EN</span>
-                <span>English (Nguồn)</span>
+                <span>English Input</span>
               </div>
               <div class="pane-actions">
-                <button id="clearSourceBtn" class="btn-icon-text" type="button" title="Xóa văn bản nguồn">Xóa</button>
+                <button id="clearSourceBtn" class="btn-icon-text" type="button" title="Clear source text">Clear</button>
               </div>
             </div>
             <textarea
               id="sourceInput"
               class="editor-area"
-              placeholder="Nhập câu hoặc nhiều đoạn văn bản tiếng Anh tại đây... (Nhấn Ctrl+Enter để dịch nhanh)"
+              placeholder="Enter English text. Press Ctrl+Enter to translate."
               spellcheck="true"
             ></textarea>
             <div class="pane-footer">
-              <span id="sourceCounters" class="muted-meta">0 ký tự · 0 từ</span>
+              <span id="sourceCounters" class="muted-meta">0 characters · 0 words</span>
               <button id="translateBtn" class="btn btn-primary" type="button">
                 <span class="btn-spinner hidden" id="translateSpinner"></span>
-                <span>Dịch sang Tiếng Việt</span>
+                <span>Translate to Vietnamese</span>
                 <kbd class="kbd-hint">Ctrl+↵</kbd>
               </button>
             </div>
@@ -167,11 +167,11 @@
             <div class="pane-header">
               <div class="lang-badge lang-badge-vi">
                 <span class="lang-code">VI</span>
-                <span>Tiếng Việt (Đích)</span>
+                <span>Vietnamese Translation</span>
               </div>
               <div class="pane-actions">
-                <button id="copyOutputBtn" class="btn-icon-text" type="button" disabled>Sao chép</button>
-                <button id="downloadOutputBtn" class="btn-icon-text" type="button" disabled>Tải .txt</button>
+                <button id="copyOutputBtn" class="btn-icon-text" type="button" disabled>Copy</button>
+                <button id="downloadOutputBtn" class="btn-icon-text" type="button" disabled>Download .txt</button>
               </div>
             </div>
             <div id="outputWrapper" class="output-area-wrap">
@@ -180,11 +180,11 @@
                 <div class="skel-line w-75"></div>
                 <div class="skel-line w-60"></div>
               </div>
-              <div id="targetOutput" class="output-area placeholder">Bản dịch tiếng Việt sẽ hiển thị tại đây...</div>
+              <div id="targetOutput" class="output-area placeholder">Your Vietnamese translation will appear here.</div>
             </div>
             <div class="pane-footer telemetry-footer">
               <div id="translateMetrics" class="metrics-inline">
-                <span class="metric-chip">Độ trễ: <strong id="metricLatency">—</strong></span>
+                <span class="metric-chip">Latency: <strong id="metricLatency">—</strong></span>
                 <span class="metric-chip">Tokens EN/VI: <strong id="metricTokens">—</strong></span>
                 <span class="metric-chip">Chunks: <strong id="metricChunks">—</strong></span>
               </div>
@@ -196,12 +196,12 @@
         <div id="historyPanel" class="card history-panel hidden">
           <div class="panel-header">
             <div>
-              <h3>Lịch sử dịch gần đây</h3>
-              <p class="muted-meta">Lưu cục bộ trong trình duyệt (localStorage). Nhấn vào mục bất kỳ để nạp lại.</p>
+              <h3>Recent translations</h3>
+              <p class="muted-meta">History is stored in this browser. Select an entry to reopen it.</p>
             </div>
             <div class="panel-header-actions">
-              <button id="exportHistoryBtn" class="btn btn-ghost btn-sm" type="button">Xuất JSON</button>
-              <button id="clearHistoryBtn" class="btn btn-danger-ghost btn-sm" type="button">Xóa tất cả</button>
+              <button id="exportHistoryBtn" class="btn btn-ghost btn-sm" type="button">Export JSON</button>
+              <button id="clearHistoryBtn" class="btn btn-danger-ghost btn-sm" type="button">Clear all</button>
             </div>
           </div>
           <div id="historyList" class="history-list"></div>
@@ -213,18 +213,18 @@
         <div class="card section-card">
           <div class="compare-toolbar">
             <div class="control-group flex-1">
-              <label class="field-label" for="compareModelA">Mô hình A (Ví dụ: Baseline)</label>
+              <label class="field-label" for="compareModelA">Model A</label>
               <select id="compareModelA" class="select-input"></select>
             </div>
-            <button id="swapModelsBtn" class="icon-btn swap-btn" type="button" title="Đảo vị trí hai mô hình">
+            <button id="swapModelsBtn" class="icon-btn swap-btn" type="button" title="Swap models">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
             </button>
             <div class="control-group flex-1">
-              <label class="field-label" for="compareModelB">Mô hình B (Ví dụ: Fine-tuned / Production)</label>
+              <label class="field-label" for="compareModelB">Model B</label>
               <select id="compareModelB" class="select-input"></select>
             </div>
             <div class="control-group">
-              <label class="field-label" for="comparePresetSelect">Giải mã</label>
+              <label class="field-label" for="comparePresetSelect">Decoding preset</label>
               <select id="comparePresetSelect" class="select-input">
                 <option value="balanced_beam">Balanced Beam</option>
                 <option value="fast_greedy">Fast Greedy</option>
@@ -233,21 +233,21 @@
             </div>
           </div>
 
-          <label class="field-label" for="compareInput">Đoạn văn bản tiếng Anh cần so sánh</label>
+          <label class="field-label" for="compareInput">English text to compare</label>
           <textarea
             id="compareInput"
             class="editor-area editor-compact"
-            placeholder="Nhập đoạn tiếng Anh để đối chiếu chất lượng bản dịch giữa Mô hình A và Mô hình B..."
+            placeholder="Enter the English text both models should translate."
           ></textarea>
 
           <div class="compare-actions">
             <label class="toggle-check">
               <input id="highlightDiffCheck" type="checkbox" checked />
-              <span>Tô màu khác biệt từ (Word Diff) giữa B và A</span>
+              <span>Highlight word differences</span>
             </label>
             <button id="compareBtn" class="btn btn-primary" type="button">
               <span class="btn-spinner hidden" id="compareSpinner"></span>
-              <span>So sánh bản dịch</span>
+              <span>Compare Translations</span>
             </button>
           </div>
         </div>
@@ -257,13 +257,13 @@
             <div class="pane-header">
               <div class="lang-badge">
                 <span class="lang-code">A</span>
-                <span id="compareLabelA">Mô hình A</span>
+                <span id="compareLabelA">Model A</span>
               </div>
-              <button id="copyCompareA" class="btn-icon-text" type="button" disabled>Sao chép</button>
+              <button id="copyCompareA" class="btn-icon-text" type="button" disabled>Copy</button>
             </div>
-            <div id="compareOutputA" class="output-area placeholder">Chưa có kết quả so sánh...</div>
+            <div id="compareOutputA" class="output-area placeholder">The translation will appear here.</div>
             <div class="pane-footer">
-              <span id="compareMetaA" class="muted-meta">Độ trễ: — · Tokens: —</span>
+              <span id="compareMetaA" class="muted-meta">Latency: — · Tokens: —</span>
             </div>
           </div>
 
@@ -271,13 +271,13 @@
             <div class="pane-header">
               <div class="lang-badge lang-badge-vi">
                 <span class="lang-code">B</span>
-                <span id="compareLabelB">Mô hình B</span>
+                <span id="compareLabelB">Model B</span>
               </div>
-              <button id="copyCompareB" class="btn-icon-text" type="button" disabled>Sao chép</button>
+              <button id="copyCompareB" class="btn-icon-text" type="button" disabled>Copy</button>
             </div>
-            <div id="compareOutputB" class="output-area placeholder">Chưa có kết quả so sánh...</div>
+            <div id="compareOutputB" class="output-area placeholder">The translation will appear here.</div>
             <div class="pane-footer">
-              <span id="compareMetaB" class="muted-meta">Độ trễ: — · Tokens: —</span>
+              <span id="compareMetaB" class="muted-meta">Latency: — · Tokens: —</span>
             </div>
           </div>
         </div>
@@ -288,7 +288,7 @@
         <div class="card section-card">
           <div class="batch-controls">
             <div class="control-group">
-              <label class="field-label" for="batchModelSelect">Mô hình</label>
+              <label class="field-label" for="batchModelSelect">Translation model</label>
               <select id="batchModelSelect" class="select-input"></select>
             </div>
             <div class="control-group">
@@ -297,38 +297,38 @@
             </div>
             <div id="csvFieldsGroup" class="csv-fields hidden">
               <div class="control-group">
-                <label class="field-label" for="csvSrcCol">Cột nguồn CSV</label>
+                <label class="field-label" for="csvSrcCol">CSV source column</label>
                 <input id="csvSrcCol" class="text-input" type="text" value="src_en" />
               </div>
               <div class="control-group">
-                <label class="field-label" for="csvTgtCol">Cột đích CSV</label>
+                <label class="field-label" for="csvTgtCol">CSV output column</label>
                 <input id="csvTgtCol" class="text-input" type="text" value="translated_vi" />
               </div>
             </div>
           </div>
 
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả tệp .txt hoặc .csv">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a .txt or .csv file">
             <input id="batchFileInput" type="file" accept=".txt,.csv" class="hidden" />
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <p class="dropzone-title" id="dropzoneTitle">Kéo thả tệp <code>.txt</code> hoặc <code>.csv</code> vào đây, hoặc nhấn để chọn</p>
-            <p class="muted-meta" id="dropzoneSub">Hỗ trợ mã hóa UTF-8 · Tối đa 5 MB</p>
+            <p class="dropzone-title" id="dropzoneTitle">Drop a <code>.txt</code> or <code>.csv</code> file here, or click to browse</p>
+            <p class="muted-meta" id="dropzoneSub">UTF-8 · Up to 5 MB</p>
           </div>
 
           <div class="batch-actions">
-            <span id="batchStatusText" class="muted-meta">Chưa chọn tệp nào.</span>
+            <span id="batchStatusText" class="muted-meta">No file selected.</span>
             <div class="btn-row">
               <button id="batchTranslateBtn" class="btn btn-primary" type="button" disabled>
                 <span class="btn-spinner hidden" id="batchSpinner"></span>
-                <span>Bắt đầu dịch tệp</span>
+                <span>Translate File</span>
               </button>
-              <a id="batchDownloadLink" class="btn btn-secondary hidden" download>Tải tệp kết quả</a>
+              <a id="batchDownloadLink" class="btn btn-secondary hidden" download>Download Translation</a>
             </div>
           </div>
         </div>
 
         <div id="batchPreviewCard" class="card section-card hidden">
           <div class="panel-header">
-            <h3>Xem trước kết quả dịch</h3>
+            <h3>Translation preview</h3>
             <span id="batchPreviewMeta" class="muted-meta"></span>
           </div>
           <div id="batchPreviewContent" class="table-scroll"></div>
@@ -339,7 +339,7 @@
       <section id="tab-experiments" class="tab-panel" role="tabpanel">
         <div class="kpi-grid">
           <div class="card kpi-card">
-            <span class="kpi-label">Tổng số Runs</span>
+            <span class="kpi-label">Total runs</span>
             <strong id="kpiTotalRuns" class="kpi-value">0</strong>
           </div>
           <div class="card kpi-card">
@@ -359,18 +359,18 @@
         <div class="card section-card">
           <div class="panel-header">
             <div>
-              <h3>Biểu đồ SacreBLEU trên tập Test</h3>
-              <p class="muted-meta">So sánh nhanh các lần chạy đã được đánh giá qua <code>scripts/evaluate.py</code></p>
+              <h3>Test SacreBLEU by run</h3>
+              <p class="muted-meta">Compare the measured test scores across runs.</p>
             </div>
-            <button id="refreshExperimentsBtn" class="btn btn-ghost btn-sm" type="button">Làm mới</button>
+            <button id="refreshExperimentsBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
           </div>
           <div id="bleuBarChart" class="bar-chart"></div>
         </div>
 
         <div class="card section-card">
           <div class="panel-header">
-            <h3>Bảng xếp hạng thí nghiệm (Registry)</h3>
-            <input id="experimentSearch" class="text-input search-input" type="search" placeholder="Lọc theo Run ID, model, dataset..." />
+            <h3>Experiment results</h3>
+            <input id="experimentSearch" class="text-input search-input" type="search" placeholder="Filter by run ID, model, or dataset" />
           </div>
           <div class="table-scroll">
             <table class="data-table">
@@ -380,7 +380,7 @@
                   <th>Model</th>
                   <th>Mode</th>
                   <th>Dataset</th>
-                  <th>Trạng thái</th>
+                  <th>Status</th>
                   <th class="num">Val BLEU</th>
                   <th class="num">Test BLEU</th>
                   <th class="num">Test chrF2++</th>
@@ -389,7 +389,7 @@
                 </tr>
               </thead>
               <tbody id="experimentsTableBody">
-                <tr><td colspan="10" class="empty-cell">Đang tải dữ liệu...</td></tr>
+                <tr><td colspan="10" class="empty-cell">Loading results…</td></tr>
               </tbody>
             </table>
           </div>
@@ -402,17 +402,17 @@
   <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
     <div class="modal-card">
       <div class="panel-header">
-        <h3 id="apiModalTitle">Kết nối FastAPI Backend</h3>
-        <button id="closeApiModal" class="icon-btn" type="button" aria-label="Đóng">✕</button>
+        <h3 id="apiModalTitle">FastAPI connection</h3>
+        <button id="closeApiModal" class="icon-btn" type="button" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label" for="apiBaseUrlInput">API Base URL (để trống để dùng cùng domain hiện tại)</label>
+        <label class="field-label" for="apiBaseUrlInput">API base URL (leave empty to use this site)</label>
         <input id="apiBaseUrlInput" class="text-input full-width" type="url" placeholder="http://127.0.0.1:8000" />
         <div id="apiHealthDetails" class="health-details"></div>
       </div>
       <div class="modal-footer">
-        <button id="resetApiUrlBtn" class="btn btn-ghost btn-sm" type="button">Mặc định (Same-Origin)</button>
-        <button id="saveApiUrlBtn" class="btn btn-primary btn-sm" type="button">Lưu & Kiểm tra</button>
+        <button id="resetApiUrlBtn" class="btn btn-ghost btn-sm" type="button">Use default URL</button>
+        <button id="saveApiUrlBtn" class="btn btn-primary btn-sm" type="button">Save & Test</button>
       </div>
     </div>
   </div>

@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import inspect
 import os
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import torch
-from transformers import EarlyStoppingCallback, Seq2SeqTrainer, Seq2SeqTrainingArguments
+from transformers import (
+    EarlyStoppingCallback,
+    Seq2SeqTrainer,
+    Seq2SeqTrainingArguments,
+    TrainerCallback,
+)
 
 from nmt.config.schemas import AppConfig, DecodingConfig
 from nmt.data.tokenizer_pipeline import TokenizationPipeline
@@ -58,6 +64,7 @@ class NMTFineTuner:
         tag: str | None = None,
         resume_from_checkpoint: Path | str | None = None,
         bundle: LoadedModelBundle | None = None,
+        extra_callbacks: Sequence[TrainerCallback] = (),
     ) -> dict[str, Any]:
         """Execute training, export best & last checkpoints, and register results."""
         set_global_seed(self.config.seed)
@@ -204,6 +211,7 @@ class NMTFineTuner:
                         max_new_tokens=min(self.config.model.max_target_length, 160),
                     ),
                 ),
+                *extra_callbacks,
             ]
 
             trainer_kwargs: dict[str, Any] = {

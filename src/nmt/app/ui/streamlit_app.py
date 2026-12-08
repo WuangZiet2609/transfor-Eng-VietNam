@@ -14,6 +14,18 @@ from nmt.tracking.registry import ExperimentRegistry
 
 DEFAULT_API_URL = os.getenv("NMT_API_BASE_URL", "http://127.0.0.1:8000")
 DEFAULT_REGISTRY_PATH = Path("experiments/registry.json")
+DECODING_LABELS = {
+    "balanced_beam": "Balanced beam search",
+    "fast_greedy": "Fast greedy decoding",
+    "high_quality_beam": "High-quality beam search",
+    "custom": "Custom",
+}
+RUN_LABELS = {
+    "baseline_eval": "Baseline evaluation",
+    "full": "Full fine-tuning",
+    "lora": "LoRA fine-tuning",
+    "eval": "Evaluation",
+}
 
 
 def _build_decoding_controls(prefix: str) -> dict[str, object]:
@@ -21,7 +33,8 @@ def _build_decoding_controls(prefix: str) -> dict[str, object]:
         col1, col2, col3 = st.columns(3)
         preset = col1.selectbox(
             "Preset",
-            options=["balanced_beam", "fast_greedy", "high_quality_beam", "custom"],
+            options=list(DECODING_LABELS),
+            format_func=DECODING_LABELS.__getitem__,
             key=f"{prefix}_preset",
         )
         num_beams = col2.slider("Beam Size", min_value=1, max_value=8, value=4, key=f"{prefix}_beams")
@@ -52,33 +65,38 @@ def main() -> None:
     )
 
     st.title("English–Vietnamese Neural Machine Translation")
-    st.caption("Modular Seq2Seq Translation, Model Comparison, Batch File Processing & Experiment Dashboard")
 
     with st.sidebar:
         st.header("Connection")
         api_url = st.text_input("FastAPI Server URL", value=DEFAULT_API_URL)
         client = NMTAPIClient(base_url=api_url)
 
-        available_models: list[str] = ["baseline"]
+        model_labels = {"baseline": "Pretrained baseline"}
         default_model = "baseline"
         try:
             health = client.health()
-            st.success(f"API Online ({health.get('device', 'unknown')})")
             models_resp = client.list_models()
-            available_models = [m["model_key"] for m in models_resp.get("models", [])] or ["baseline"]
-            default_model = models_resp.get("default_model_key", available_models[0])
-            st.caption(f"Loaded in memory: {', '.join(health.get('loaded_models') or ['none'])}")
+            model_labels = {
+                model["model_key"]: model.get("display_name") or model["model_key"]
+                for model in models_resp.get("models", [])
+            } or model_labels
+            default_model = models_resp.get("default_model_key", next(iter(model_labels)))
+            st.success(f"API online ({health.get('device', 'unknown')})")
+            loaded = [model_labels.get(key, key) for key in (health.get("loaded_models") or [])]
+            st.caption(f"Loaded models: {', '.join(loaded) if loaded else 'None'}")
         except NMTAPIError as exc:
             st.warning(f"API offline: {exc}")
 
+    available_models = list(model_labels)
+    default_idx = available_models.index(default_model) if default_model in available_models else 0
+    model_selector = {"options": available_models, "format_func": model_labels.__getitem__}
     tab_translate, tab_compare, tab_batch, tab_dashboard = st.tabs(
         ["Translate", "Compare Models", "Batch File Translation", "Experiment Dashboard"]
     )
 
     # Tab 1: Single / Document Translation
     with tab_translate:
-        default_idx = available_models.index(default_model) if default_model in available_models else 0
-        selected_model = st.selectbox("Model", options=available_models, index=default_idx, key="single_model")
+        selected_model = st.selectbox("Translation model", index=default_idx, key="single_model", **model_selector)
         decoding_cfg = _build_decoding_controls("single")
 
         col_src, col_tgt = st.columns(2)
@@ -112,9 +130,9 @@ def main() -> None:
     with tab_compare:
         st.subheader("Side-by-Side Comparison (Baseline vs. Fine-Tuned)")
         c1, c2 = st.columns(2)
-        model_a = c1.selectbox("Model A", options=available_models, index=0, key="cmp_model_a")
+        model_a = c1.selectbox("Model A", index=0, key="cmp_model_a", **model_selector)
         second_idx = 1 if len(available_models) > 1 else 0
-        model_b = c2.selectbox("Model B", options=available_models, index=second_idx, key="cmp_model_b")
+        model_b = c2.selectbox("Model B", index=second_idx, key="cmp_model_b", **model_selector)
         cmp_decoding = _build_decoding_controls("compare")
 
         cmp_text = st.text_area(
@@ -136,7 +154,7 @@ def main() -> None:
                         )
                         out_a, out_b = st.columns(2)
                         with out_a:
-                            st.markdown(f"#### `{cmp_res['model_a']['model_key']}`")
+                            st.subheader(model_labels[model_a])
                             st.text_area(
                                 "Output A",
                                 value=cmp_res["model_a"]["translated_text"],
@@ -145,7 +163,7 @@ def main() -> None:
                             )
                             st.caption(f"Latency: {cmp_res['model_a']['latency_ms']:.1f} ms")
                         with out_b:
-                            st.markdown(f"#### `{cmp_res['model_b']['model_key']}`")
+                            st.subheader(model_labels[model_b])
                             st.text_area(
                                 "Output B",
                                 value=cmp_res["model_b"]["translated_text"],
@@ -159,7 +177,7 @@ def main() -> None:
     # Tab 3: Batch File Translation (.txt / .csv)
     with tab_batch:
         st.subheader("Batch Document Translation")
-        batch_model = st.selectbox("Model", options=available_models, index=default_idx, key="batch_model")
+        batch_model = st.selectbox("Translation model", index=default_idx, key="batch_model", **model_selector)
         batch_beams = st.slider("Beam Size", min_value=1, max_value=8, value=4, key="batch_beams")
         uploaded = st.file_uploader("Upload English `.txt` or `.csv` file", type=["txt", "csv"])
         src_col = st.text_input("CSV Source Column Name (ignored for .txt)", value="src_en")
@@ -211,7 +229,7 @@ def main() -> None:
                         "Run ID": run.run_id,
                         "Production": "YES" if run.promoted else "",
                         "Model": run.model_short_name,
-                        "Mode": run.mode,
+                        "Run type": RUN_LABELS.get(run.mode, run.mode),
                         "Dataset": run.dataset_name,
                         "Status": run.status,
                         "Val BLEU": run.val_metrics.get("bleu"),

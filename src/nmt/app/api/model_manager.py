@@ -154,6 +154,7 @@ class ModelManager:
         items: list[ModelInfo] = [
             ModelInfo(
                 model_key=self.config.serving.baseline_model_key,
+                display_name=f"Pretrained baseline — {self.config.model.pretrained_name_or_path}",
                 model_short_name=self.config.model.short_name,
                 pretrained_name_or_path=self.config.model.pretrained_name_or_path,
                 adapter=self.config.model.adapter,
@@ -170,6 +171,7 @@ class ModelManager:
             items.append(
                 ModelInfo(
                     model_key="production",
+                    display_name="Fine-tuned — Production",
                     model_short_name=prod_rec.model_short_name if prod_rec else self.config.model.short_name,
                     pretrained_name_or_path=(
                         prod_rec.pretrained_name_or_path
@@ -186,9 +188,14 @@ class ModelManager:
             )
 
         for rec in self.registry.list_runs(status="completed"):
+            if rec.mode not in {"full", "lora"} or not rec.best_checkpoint_dir:
+                continue
+            if not Path(rec.best_checkpoint_dir).is_dir():
+                continue
             items.append(
                 ModelInfo(
                     model_key=rec.run_id,
+                    display_name=f"Fine-tuned — {rec.run_id}",
                     model_short_name=rec.model_short_name,
                     pretrained_name_or_path=rec.pretrained_name_or_path,
                     adapter=rec.adapter,

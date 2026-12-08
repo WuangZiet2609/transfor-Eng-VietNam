@@ -40,7 +40,7 @@ export class NMTApiClient {
       return response;
     } catch (err) {
       if (err.name === "AbortError") {
-        throw new Error("Yêu cầu quá thời gian chờ (timeout).");
+        throw new Error("The request timed out.");
       }
       throw err;
     } finally {

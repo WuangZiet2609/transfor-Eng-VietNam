@@ -24,6 +24,20 @@ Lệnh dùng MarianMT trên CPU để dịch ba câu mẫu. Lần đầu cần I
 
 Mỗi lần chạy ghi thêm vào `baocao.txt` ở thư mục gốc theo thứ tự gọi mô hình, nạp mô hình, truyền từng câu tiếng Anh và nhận bản dịch tiếng Việt. Báo cáo ghi thời gian chạy và lỗi nếu có. Đây là bước dịch thử bằng mô hình gốc. Bước 3 bên dưới chạy đánh giá trên tập test để lấy BLEU và chrF.
 
+### Fine-tune MarianMT trên một phần PhoMT bằng CPU
+
+Chấp nhận điều khoản truy cập trên trang PhoMT chính thức của VinAI, tải bộ dữ liệu và giải nén vào `data/raw/PhoMT`. Thư mục `detokenization` cần chứa `train/train.en` và `train/train.vi`, `dev/dev.en` và `dev/dev.vi`, `test/test.en` và `test/test.vi`. Nếu giải nén ở nơi khác, dùng `--data-dir "đường dẫn đến thư mục PhoMT hoặc detokenization"`. [PhoMT trên Hugging Face](https://huggingface.co/datasets/vinai/PhoMT)
+
+Chạy lệnh sau trong PowerShell từ thư mục gốc của dự án.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 scripts/train_phomt_cpu.py
+```
+
+Mặc định lệnh dùng CPU và chạy 1 epoch với tối đa 200 cặp train, 30 cặp validation và 50 cặp test. Số mẫu thực tế được ghi sau khi làm sạch. Script đọc tối đa bốn lần số mẫu yêu cầu từ đầu mỗi tập chính thức rồi lấy mẫu với seed cố định trong phần đã đọc. Có thể đổi số mẫu bằng `--train-samples`, `--val-samples`, `--test-samples` và số epoch bằng `--epochs`.
+
+Script dùng cùng tập test và cấu hình dịch để tính BLEU và chrF2++ cho MarianMT gốc và checkpoint fine-tune. `baocao.txt` ghi thêm số mẫu, cấu hình, loss, điểm validation, điểm test trước và sau, cùng đường dẫn checkpoint dưới `checkpoints/runs/<RUN_ID>/best`.
+
 ### 1. Environment Setup
 
 ```bash
@@ -95,3 +109,22 @@ nmt translate "Artificial intelligence is transforming modern software engineeri
 ```bash
 pytest
 ```
+
+## Phân tích lỗi dịch trên PhoMT
+
+Trên cùng 50 cặp câu test PhoMT, MarianMT gốc đạt **BLEU 26,40** và **chrF2++ 45,43**. Sau 3 epoch fine-tune, checkpoint tốt nhất đạt **BLEU 27,69** và **chrF2++ 46,50**. Các nhận xét dưới đây đối chiếu câu nguồn, bản dịch tham chiếu và đầu ra của hai mô hình theo mã mẫu. Đường dẫn đến hai tệp `predictions.jsonl` nằm trong [sổ theo dõi thí nghiệm](experiments/registry.json).
+
+| Mã mẫu | Loại lỗi | Nhận xét |
+| --- | --- | --- |
+| `phomt_test_103` | Chọn sai từ, đã sửa | Mô hình gốc dịch *birthmark* thành “giảm bớt”, làm sai ý câu. Sau fine-tune, mô hình dịch đúng là “vết bớt” và diễn đạt được mối liên hệ với các mạch máu tụ lại. |
+| `phomt_test_68` | Chọn từ sai ngữ cảnh, sửa được một phần | Sau fine-tune, *chart* trong ngữ cảnh iTunes được dịch tự nhiên hơn từ “biểu đồ” thành “bảng xếp hạng”. Cả hai mô hình vẫn dịch *track* thành “đường đua” trong câu nói về một ca khúc. |
+| `phomt_test_185` | Bỏ sót và đổi ý chính | Cả hai bản dịch làm mất hành động khử trùng. Đồng thời, chúng biến các địa điểm mà người nghi nhiễm từng ghé thành hành động đi thăm nghi phạm. |
+| `phomt_test_130` | Sai tên riêng và thêm thông tin | Cả hai bản dịch nhầm tổ chức *Human Rights Watch* với một hội đồng nhân quyền. Bản fine-tune còn thêm “Hoa Kỳ” vào tên tổ chức. |
+
+Điểm tổng thể tăng trên phần test này. Các ví dụ cho thấy fine-tune có thể cải thiện cách chọn từ theo ngữ cảnh, trong khi lỗi bỏ sót hành động và lỗi tên riêng vẫn xuất hiện. Điểm từng câu cũng nhạy với cách diễn đạt. Ở `phomt_test_47`, chrF2++ giảm dù việc đổi “Vì thế” thành “Do đó” vẫn giữ nghĩa.
+
+Ứng dụng(streamlit) hiện tại có bốn chức năng chính được mô tả:
+- Translate: Dịch câu hoặc đoạn văn.
+- Compare Models: So sánh kết quả dịch của hai mô hình.
+- Batch File Translation: Dịch hàng loạt thông qua file TXT, CSV.
+- Experiment Dashboard: Theo dõi các kết quả thí nghiệm.

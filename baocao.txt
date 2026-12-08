@@ -4,15 +4,77 @@ Bắt đầu lúc 08/12/2026 15:20:23
 1. Gọi mô hình
    Đọc cấu hình opus_mt_en_vi.yaml.
    Mô hình sử dụng = Helsinki-NLP/opus-mt-en-vi
-   Kiến trúc = marian
    Gọi ModelFactory.load ở chế độ dịch (infer) với thiết bị yêu cầu CPU.
+
+   Thông tin cơ bản về mô hình
+   - Đơn vị phát hành: nhóm nghiên cứu Helsinki-NLP. Mô hình thuộc dòng OPUS-MT.
+   - Nhiệm vụ: dịch văn bản từ tiếng Anh sang tiếng Việt.
+   - Kiến trúc: MarianMT, một mô hình Transformer dạng encoder–decoder.
+     Cấu hình checkpoint có 6 lớp encoder, 6 lớp decoder, 8 đầu attention
+     ở mỗi lớp và kích thước biểu diễn 512.
+   - Tiền xử lý: chuẩn hóa văn bản và tách token bằng SentencePiece.
+     Dự án thêm nhãn >>vie<< trước câu tiếng Anh để chọn tiếng Việt đích.
+   - Giấy phép: Apache 2.0.
+   - Vai trò trong dự án: checkpoint đã huấn luyện sẵn được dùng để dịch thử
+     và làm mốc so sánh (baseline) cho thí nghiệm fine-tune sau này.
+   Nguồn: https://huggingface.co/Helsinki-NLP/opus-mt-en-vi
+   Cấu hình checkpoint: https://huggingface.co/Helsinki-NLP/opus-mt-en-vi/blob/main/config.json
 
 2. Nạp mô hình
    Nạp tokenizer và trọng số mô hình qua thư mục lưu D:\Trainslate_EN_VI\checkpoints\pretrained_cache.
    Nạp xong trên cpu sau 2.39 giây.
 
 3. Truyền câu tiếng Anh và dịch sang tiếng Việt
-   Tokenizer chuyển câu thành token. Mô hình sinh token tiếng Việt, rồi giải mã thành văn bản.
+
+   3.1. Nhận và chuẩn bị văn bản
+   Script nhận câu tiếng Anh rồi gọi Translator.translate. Với văn bản dài,
+   chương trình có thể chia thành các đoạn nhỏ. Adapter thêm nhãn >>vie<<
+   vào đầu đoạn để chọn tiếng Việt làm ngôn ngữ đích.
+
+   3.2. Tách token và chuyển thành ID
+   Tokenizer dùng SentencePiece để tách câu thành các đơn vị nhỏ như từ,
+   mảnh của từ hoặc dấu câu. Mỗi token được tra trong từ vựng để lấy một ID
+   số nguyên. Tokenizer thêm ký hiệu kết thúc chuỗi </s> và tạo attention_mask
+   để encoder phân biệt token đầu vào với token đệm nếu có. Dự án đặt
+   giới hạn 256 token cho mỗi đoạn đầu vào tại bước này.
+
+   3.3. Tạo embedding và mã hóa câu tiếng Anh
+   Mô hình dùng ID để tra bảng embedding đã học. Mỗi ID được chuyển thành
+   một vector 512 chiều. Mô hình cộng thông tin vị trí để biểu diễn thứ tự
+   token. Qua 6 lớp encoder, cơ chế self-attention cho phép các token trao
+   đổi thông tin với nhau. Kết quả là một chuỗi vector có ngữ cảnh, trong
+   đó biểu diễn của mỗi token đã tính đến các token khác trong câu.
+
+   3.4. Sinh chuỗi token tiếng Việt
+   Decoder bắt đầu từ token khởi tạo. Ở mỗi bước, nó xem các token tiếng
+   Việt đã sinh và dùng cross-attention để lấy thông tin từ các vector của
+   encoder. Mô hình chấm điểm các token có thể xuất hiện tiếp theo. Dự án
+   dùng beam search với độ rộng 4 để theo dõi các chuỗi có điểm cao trong
+   quá trình sinh, rồi chọn bản dịch có điểm tốt nhất. Quá trình dừng khi
+   hoàn tất bản dịch hoặc chạm giới hạn 256 token mới.
+
+   3.5. Chuyển token tiếng Việt thành văn bản
+   Tokenizer đổi chuỗi ID đầu ra về văn bản và bỏ các token đặc biệt.
+   Chương trình chuẩn hóa Unicode NFC, chỉnh khoảng trắng quanh dấu câu
+   và ghép các đoạn theo thứ tự ban đầu nếu văn bản đã được chia nhỏ.
+   Kết quả cuối cùng là câu tiếng Việt ghi dưới mục Đầu ra (VI).
+
+   Ví dụ chạy thực tế với câu 5
+   - Văn bản sau khi thêm nhãn = >>vie<< I live in Vietnam.
+   - Token đầu vào = [>>vie<<, ▁I, ▁live, ▁in, ▁Vietnam, ., </s>]
+   - ID đầu vào = [3, 9, 934, 22, 11386, 2, 0]
+   - Embedding đầu vào và đầu ra encoder đều có kích thước [1, 7, 512],
+     tương ứng với 1 câu, 7 token và 512 giá trị cho mỗi token. Các vector
+     đầu ra encoder mang thêm ngữ cảnh so với embedding ban đầu.
+   - ID do mô hình trả về = [53684, 41, 198, 62, 6764, 2269, 2, 0]
+   - Token đầu ra = [<pad>, ▁Tôi, ▁sống, ▁ở, ▁Việt, ▁Nam, ., </s>]
+   - Bản dịch sau khi ghép token = Tôi sống ở Việt Nam.
+
+   Ký hiệu ▁ biểu diễn vị trí khoảng trắng trong SentencePiece. Với
+   checkpoint này, decoder dùng <pad> làm token khởi tạo và </s> làm token
+   kết thúc chuỗi. Cả hai được bỏ khi hiển thị bản dịch.
+
+   Kết quả dịch các câu đã chạy
 
    Câu 1
    Đầu vào (EN)  = Good morning. How are you today?
@@ -40,3 +102,211 @@ Bắt đầu lúc 08/12/2026 15:20:23
    Thời gian dịch = 283.9 ms
 
 Hoàn thành 5/5 câu trong 16.04 giây.
+
+KẾ HOẠCH FINE-TUNE MARIANMT TRÊN PHOMT BẰNG CPU
+
+- Dữ liệu = PhoMT gốc có khoảng 3,02 triệu cặp Anh–Việt. Dự án dùng một
+  phần các tập train, dev và test chính thức.
+  Cặp câu minh họa = I live in Vietnam. → Tôi sống ở Việt Nam.
+  Nguồn dữ liệu = https://huggingface.co/datasets/vinai/PhoMT
+
+  Ba tập dữ liệu và mục đích sử dụng
+  1. train (tập huấn luyện, tối đa 200 cặp). Mô hình nhận câu tiếng Anh,
+     so sánh dự đoán với bản dịch tiếng Việt tham chiếu để tính loss và
+     cập nhật trọng số.
+  2. dev (tập validation, tối đa 30 cặp). Sau mỗi epoch, chương trình
+     đánh giá loss, BLEU và chrF2++ trên tập này. Checkpoint có BLEU
+     validation cao nhất được chọn làm bản tốt nhất. Các cặp dev chỉ
+     dùng để đánh giá và chọn checkpoint.
+  3. test (tập kiểm tra, tối đa 50 cặp). Cùng một tập test được dùng để
+     đo BLEU và chrF2++ cho mô hình gốc và checkpoint tốt nhất sau
+     fine-tune. Tập này dành riêng cho việc so sánh kết quả cuối cùng.
+  Các giới hạn trên áp dụng sau khi làm sạch dữ liệu.
+
+  Thư mục dữ liệu gốc = D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization
+  - train = D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization\train\
+    Tệp câu tiếng Anh = train.en | Tệp bản dịch tiếng Việt = train.vi
+  - dev   = D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization\dev\
+    Tệp câu tiếng Anh = dev.en | Tệp bản dịch tiếng Việt = dev.vi
+  - test  = D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization\test\
+    Tệp câu tiếng Anh = test.en | Tệp bản dịch tiếng Việt = test.vi
+  Hai tệp trong mỗi tập ghép theo số dòng. Dòng thứ n của tệp .en
+  tương ứng với bản dịch ở dòng thứ n của tệp .vi.
+  Dữ liệu sau xử lý được lưu trong D:\Trainslate_EN_VI\data\processed\<RUN_ID>\
+  gồm train.parquet, validation.parquet, test.parquet và data_manifest.json.
+
+- Mô hình = nạp tokenizer và trọng số gốc Helsinki-NLP/opus-mt-en-vi.
+  MarianMT là Transformer encoder–decoder. Câu tiếng Anh là đầu vào,
+  bản dịch tiếng Việt là nhãn để tính loss và cập nhật trọng số.
+- Thiết lập mặc định = CPU float32, full fine-tune 1 epoch, batch 2 và
+  tích lũy gradient 4 batch. Dùng BLEU trên validation để chọn checkpoint.
+- File huấn luyện = D:\Trainslate_EN_VI\scripts\train_phomt_cpu.py
+- Checkpoint tốt nhất sau khi chạy thành công = D:\Trainslate_EN_VI\checkpoints\runs\<RUN_ID>\best\
+  Tệp trọng số = model.safetensors. Thư mục best còn chứa cấu hình
+  và tokenizer dùng khi nạp lại mô hình. <RUN_ID> là mã lần chạy in ở
+  đầu phần huấn luyện. Đường dẫn thực tế được ghi ở dòng “Checkpoint đã lưu”.
+- Trạng thái khi kiểm tra báo cáo = đã có đủ 6 tệp dữ liệu PhoMT ở các
+  đường dẫn trên. Chưa có checkpoint fine-tune được lưu trong dự án.
+  Nhật ký lỗi bên dưới là của lần chạy trước khi dữ liệu được đặt vào thư mục.
+
+FINE-TUNE MARIANMT TRÊN PHOMT BẰNG CPU | 08/12/2026 15:46:40
+Mã lần chạy = phomt_cpu_20261208_154640_654cbf40
+
+1. Chuẩn bị dữ liệu PhoMT
+   PhoMT gốc có khoảng 3,02 triệu cặp câu Anh–Việt.
+   Nguồn = https://huggingface.co/datasets/vinai/PhoMT
+   Thư mục dữ liệu = D:\Trainslate_EN_VI\data\raw\PhoMT
+   Đọc tối đa 4 lần số mẫu cần từ đầu từng tập chính thức, sau đó làm sạch,
+   lọc trùng và lấy mẫu với seed 42 trong từng tập.
+   Cặp câu minh họa định dạng = I live in Vietnam. → Tôi sống ở Việt Nam.
+
+Trạng thái = Lỗi (FileNotFoundError) Cần hai tệp D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization\test\test.en và D:\Trainslate_EN_VI\data\raw\PhoMT\detokenization\test\test.vi. Nguồn tải https://huggingface.co/datasets/vinai/PhoMT
+
+FINE-TUNE MARIANMT TRÊN PHOMT BẰNG CPU | 08/12/2026 16:07:04
+Mã lần chạy = phomt_cpu_20261208_160704_cd4a2de7
+
+1. Chuẩn bị dữ liệu PhoMT
+   PhoMT gốc có khoảng 3,02 triệu cặp câu Anh–Việt.
+   Nguồn = https://huggingface.co/datasets/vinai/PhoMT
+   Thư mục dữ liệu = D:\Trainslate_EN_VI\data\raw\PhoMT
+   Đọc tối đa 4 lần số mẫu cần từ đầu từng tập chính thức, sau đó làm sạch,
+   lọc trùng và lấy mẫu với seed 42 trong từng tập.
+   Cặp câu minh họa định dạng = I live in Vietnam. → Tôi sống ở Việt Nam.
+   train: đọc 800 cặp, giữ 200 cặp (mục tiêu tối đa 200).
+   validation: đọc 120 cặp, giữ 30 cặp (mục tiêu tối đa 30).
+   test: đọc 200 cặp, giữ 50 cặp (mục tiêu tối đa 50).
+   Mã SHA-256 của các tập đã xử lý = fe6a03f80355ade62a789b741d76b5c4c2f669f904ab268d9e8ea5149fd9631b
+
+2. Nạp mô hình gốc và thiết lập huấn luyện
+   Mô hình = Helsinki-NLP/opus-mt-en-vi (MarianMT)
+   ModelFactory gọi from_pretrained để nạp tokenizer và trọng số đã huấn luyện.
+   Transformer encoder–decoder, 6 lớp encoder, 6 lớp decoder và embedding 512 chiều.
+   Nạp xong trên cpu trong 5.36 giây.
+   Câu Anh có nhãn >>vie<< làm đầu vào. Bản dịch Việt được token hóa làm nhãn.
+   Full fine-tune tính loss theo token nhãn, lan truyền ngược và cập nhật các trọng số có thể học.
+   CPU float32, 4 luồng PyTorch, 3 epoch, learning rate 3e-05.
+   Batch 2, tích lũy gradient 4 batch, giới hạn 96 token cho đầu vào và nhãn.
+   train cập nhật trọng số, validation theo dõi và chọn checkpoint theo BLEU,
+   test dùng để so sánh hai mô hình với cùng cấu hình sinh bản dịch.
+
+3. Đánh giá MarianMT gốc trên test
+   BLEU = 26.3958 | chrF2++ = 45.4294
+
+4. Huấn luyện tiếp trên CPU
+   Bước 5 | train loss=2.98898 | learning rate=2.84e-05
+   Bước 10 | train loss=2.76204 | learning rate=2.64e-05
+   Bước 15 | train loss=2.97769 | learning rate=2.44e-05
+   Bước 20 | train loss=2.99624 | learning rate=2.24e-05
+   Bước 25 | train loss=2.89462 | learning rate=2.04e-05
+   Bước 25 | val loss=3.21319 | val BLEU=27.1518 | val chrF2++=47.6036
+   Bước 30 | train loss=2.65575 | learning rate=1.84e-05
+   Bước 35 | train loss=2.69548 | learning rate=1.64e-05
+   Bước 40 | train loss=2.70316 | learning rate=1.44e-05
+   Bước 45 | train loss=2.59403 | learning rate=1.24e-05
+   Bước 50 | train loss=2.57982 | learning rate=1.04e-05
+   Bước 50 | val loss=3.21761 | val BLEU=27.877 | val chrF2++=47.8048
+   Bước 55 | train loss=2.61106 | learning rate=8.4e-06
+   Bước 60 | train loss=2.5384 | learning rate=6.4e-06
+   Bước 65 | train loss=2.56103 | learning rate=4.4e-06
+   Bước 70 | train loss=2.51545 | learning rate=2.4e-06
+   Bước 75 | train loss=2.57836 | learning rate=4e-07
+   Bước 75 | val loss=3.21884 | val BLEU=27.6908 | val chrF2++=47.8299
+   Bước 75 | val loss=3.21762 | val BLEU=27.877 | val chrF2++=47.8048
+   Hoàn thành 75 bước cập nhật trong 319.23 giây.
+   Train loss trung bình = 2.7101
+   Validation của checkpoint tốt nhất | loss = 3.2176 | BLEU = 27.8770 | chrF2++ = 47.8048
+   Checkpoint đã lưu = checkpoints\runs\phomt_cpu_20261208_160704_cd4a2de7\best
+   Nhật ký chi tiết = experiments\runs\phomt_cpu_20261208_160704_cd4a2de7\train_metrics.jsonl
+
+5. Đánh giá checkpoint đã fine-tune trên cùng tập test
+   BLEU | trước = 26.3958 | sau = 27.6860 | chênh lệch = +1.2902
+   chrF2++ | trước = 45.4294 | sau = 46.5000 | chênh lệch = +1.0706
+
+Trạng thái = Hoàn tất huấn luyện và so sánh trên test.
+
+APP DEMO DỊCH ANH → VIỆT
+
+1. Công nghệ sử dụng
+   - Python và Streamlit dựng giao diện demo, gồm các ô chọn mô hình,
+     nhập câu tiếng Anh, hiển thị bản dịch và tải tệp kết quả.
+   - FastAPI và Uvicorn chạy dịch vụ dịch. Streamlit dùng HTTPX để gửi
+     câu hoặc tệp đến API. API gọi MarianMT bằng PyTorch và Hugging Face
+     Transformers, rồi trả bản dịch, thời gian xử lý và số token.
+   - Giao diện web tại cổng 8000 dùng HTML, CSS và JavaScript, gọi cùng
+     API. Giao diện Streamlit ở cổng 8501. Cả hai dùng nhãn tiếng Anh.
+
+2. Các chức năng
+   - Translate: dịch một câu hoặc nhiều đoạn văn Anh → Việt. Có thể xem
+     thời gian xử lý và số token, hoặc mở Decoding Settings để đổi tham
+     số sinh bản dịch.
+   - Compare Models: cho cùng một đoạn tiếng Anh vào hai mô hình và xem
+     bản dịch đặt cạnh nhau.
+   - Batch File Translation: tải lên tệp UTF-8 .txt hoặc .csv, xem trước
+     và tải tệp kết quả. Tệp .txt được dịch theo từng dòng. Với tệp .csv,
+     chọn cột tiếng Anh (mặc định src_en). Kết quả mặc định thêm cột
+     translated_vi và giữ các cột gốc.
+   - Experiment Dashboard: xem dữ liệu, loại thí nghiệm và các chỉ số
+     như BLEU trên validation, BLEU và chrF2++ trên test. Bản ghi Baseline
+     evaluation xuất hiện ở bảng này vì nó lưu điểm đánh giá mô hình gốc.
+
+3. Cách khởi chạy demo trên Windows
+   a. Mở PowerShell. Nếu app đang chạy từ lần trước, nhấn Ctrl+C trong
+      cửa sổ PowerShell đã dùng để chạy app.
+   b. Chuyển vào thư mục dự án và khởi động app bằng hai lệnh sau.
+
+      Set-Location -LiteralPath 'D:\Trainslate_EN_VI'
+      .\.venv\Scripts\python.exe -X utf8 scripts/run_app.py --mode both --model-config configs/models/opus_mt_en_vi.yaml
+
+      --mode both khởi động cả FastAPI và Streamlit. Cấu hình opus_mt_en_vi.yaml
+      chọn MarianMT gốc để so sánh với checkpoint đã fine-tune trên PhoMT.
+   c. Giữ cửa sổ PowerShell mở. Mở http://127.0.0.1:8501 trong trình duyệt.
+      Chờ thanh Connection hiển thị API online. Nếu vừa mở trang và thấy
+      API offline, chờ PowerShell báo API đã khởi động rồi tải lại trang.
+      Giao diện HTML/JavaScript của cùng demo có tại http://127.0.0.1:8000.
+      Nếu cổng 8000 đã mở được nhưng cổng 8501 báo ERR_CONNECTION_REFUSED,
+      mở riêng Streamlit bằng lệnh dưới và giữ FastAPI đang chạy.
+
+      .\.venv\Scripts\python.exe -X utf8 scripts/run_app.py --mode ui --model-config configs/models/opus_mt_en_vi.yaml
+
+   d. Sau khi dùng xong, nhấn Ctrl+C trong PowerShell để dừng demo.
+
+4. Thao tác dịch trên Streamlit
+   a. Vào tab Translate và chọn mô hình trong Translation model.
+      - Pretrained baseline — Helsinki-NLP/opus-mt-en-vi: MarianMT gốc.
+      - Fine-tuned — phomt_cpu_20261208_160704_cd4a2de7: MarianMT sau khi
+        huấn luyện trên PhoMT, nạp trọng số từ thư mục best của lượt này.
+   b. Nhập câu vào ô English Input, ví dụ I live in Vietnam.
+   c. Bấm Translate to Vietnamese. Đọc kết quả ở ô Vietnamese Translation.
+      Bản dịch thử của câu trên là “Tôi sống ở Việt Nam.”
+   d. Để đối chiếu, mở Compare Models, chọn mô hình gốc ở Model A và bản
+      fine-tune ở Model B, nhập cùng câu rồi bấm Compare Translations.
+   e. Để dịch tệp, mở Batch File Translation, chọn Translation model và
+      tải tệp lên. Với CSV, nhập tên cột chứa tiếng Anh. Bấm Translate File,
+      xem kết quả rồi bấm Download để lưu bản dịch.
+
+   Có thể mở http://127.0.0.1:8000 để dùng giao diện web. Chọn Translate,
+   chọn mô hình, nhập English Input rồi bấm Translate to Vietnamese hoặc
+   nhấn Ctrl+Enter. Kết quả hiện ở Vietnamese Translation. Có thể bấm Copy
+   để sao chép, Download .txt để lưu, hoặc History để mở lại các bản dịch
+   đã lưu trong trình duyệt.
+
+CÂU NGUỒN VÀ BẢN DỊCH THAM CHIẾU CHO PHẦN PHÂN TÍCH LỖI
+
+Các cặp EN–VI dưới đây được lấy từ tập test PhoMT đã dùng trong lần đánh giá.
+VI là bản dịch tham chiếu của bộ dữ liệu.
+
+phomt_test_103
+   EN = Even though we know that the blood vessel - clumping makes a birthmark, we do n't know why this happens in the first place.
+   VI = Mặc dù chúng ta biết là các đám mạch máu tạo thành vết bớt, nhưng lại không biết nguyên nhân gì gây ra hiện tượng đó.
+
+phomt_test_185
+   EN = They will also disinfect places visited by the suspects.
+   VI = Họ cũng sẽ khử trùng những nơi mà các ca nghi nhiễm đã ghé thăm.
+
+phomt_test_68
+   EN = The "Sky Tour" track was in 83rd position on the international iTunes chart earlier this week.
+   VI = Ca khúc "Sky Tour" đã ở vị trí thứ 83 trên bảng xếp hạng iTunes quốc tế vào đầu tuần này.
+
+phomt_test_130
+   EN = Human Rights Watch urged the U.N. High Commission for Refugees to review its participation in promoting and facilitating voluntary repatriation, given the disturbing accounts of mistreatment of returnees, as well as weaknesses in UNHCR's monitoring mechanisms.
+   VI = HRW đã kêu gọi Cao Uỷ Tị Nạn Liên Hiệp Quốc xét lại sự tham gia của họ trong nỗ lực đẩy mạnh và tạo điều kiện thuận lợi cho việc hồi hương trước những báo cáo về sự ngược đãi những người trở về cũng như sự yếu kém về mặt kiểm soát của Cao Uỷ.

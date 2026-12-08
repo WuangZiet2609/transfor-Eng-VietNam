@@ -1,6 +1,78 @@
 {
   "schema_version": "1.0",
-  "updated_at": null,
+  "updated_at": "2026-12-08T09:13:12.580376+00:00",
   "production_run_id": null,
-  "runs": {}
+  "runs": {
+    "20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline": {
+      "run_id": "20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline",
+      "mode": "baseline_eval",
+      "status": "completed",
+      "model_short_name": "opus_mt_envi",
+      "pretrained_name_or_path": "Helsinki-NLP/opus-mt-en-vi",
+      "adapter": "marian",
+      "dataset_name": "phomt_cpu_20261208_160704_cd4a2de7",
+      "dataset_fingerprint": null,
+      "tag": "phomt_cpu_baseline",
+      "created_at": "2026-12-08T09:07:10.449941+00:00",
+      "updated_at": "2026-12-08T09:07:32.917894+00:00",
+      "experiment_dir": "experiments\\runs\\20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline",
+      "checkpoint_dir": null,
+      "best_checkpoint_dir": null,
+      "is_lora": false,
+      "val_metrics": {},
+      "test_metrics": {
+        "test": {
+          "bleu": 26.3958,
+          "chrf": 45.4294,
+          "ter": null,
+          "num_samples": 50,
+          "latency_p50_ms": null,
+          "eval_dir": "experiments\\runs\\20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test",
+          "predictions_path": "experiments\\runs\\20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test\\predictions.jsonl",
+          "report_path": "experiments\\runs\\20261208_090710_opus_mt_envi_baseline_eval_phomt_cpu_20261208_160704_cd4a2de7_phomt_cpu_baseline\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test\\report.md"
+        }
+      },
+      "promoted": false
+    },
+    "phomt_cpu_20261208_160704_cd4a2de7": {
+      "run_id": "phomt_cpu_20261208_160704_cd4a2de7",
+      "mode": "full",
+      "status": "completed",
+      "model_short_name": "opus_mt_envi",
+      "pretrained_name_or_path": "Helsinki-NLP/opus-mt-en-vi",
+      "adapter": "marian",
+      "dataset_name": "phomt_cpu_20261208_160704_cd4a2de7",
+      "dataset_fingerprint": "fe6a03f80355ade62a789b741d76b5c4c2f669f904ab268d9e8ea5149fd9631b",
+      "tag": null,
+      "created_at": "2026-12-08T09:07:33.119853+00:00",
+      "updated_at": "2026-12-08T09:13:12.580376+00:00",
+      "experiment_dir": "experiments\\runs\\phomt_cpu_20261208_160704_cd4a2de7",
+      "checkpoint_dir": "checkpoints\\runs\\phomt_cpu_20261208_160704_cd4a2de7",
+      "best_checkpoint_dir": "checkpoints\\runs\\phomt_cpu_20261208_160704_cd4a2de7\\best",
+      "is_lora": false,
+      "val_metrics": {
+        "loss": 3.2176,
+        "bleu": 27.877,
+        "chrf": 47.8048,
+        "gen_len": 34.43,
+        "runtime": 22.3137,
+        "samples_per_second": 1.344,
+        "steps_per_second": 0.672,
+        "epoch": 3.0
+      },
+      "test_metrics": {
+        "test": {
+          "bleu": 27.686,
+          "chrf": 46.5,
+          "ter": null,
+          "num_samples": 50,
+          "latency_p50_ms": null,
+          "eval_dir": "experiments\\runs\\phomt_cpu_20261208_160704_cd4a2de7\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test",
+          "predictions_path": "experiments\\runs\\phomt_cpu_20261208_160704_cd4a2de7\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test\\predictions.jsonl",
+          "report_path": "experiments\\runs\\phomt_cpu_20261208_160704_cd4a2de7\\eval\\phomt_cpu_20261208_160704_cd4a2de7_test\\report.md"
+        }
+      },
+      "promoted": false
+    }
+  }
 }

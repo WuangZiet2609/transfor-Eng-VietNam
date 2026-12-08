@@ -83,6 +83,7 @@ class ModelInfo(BaseModel):
     """Public metadata for a model available to the serving layer."""
 
     model_key: str
+    display_name: str | None = None
     model_short_name: str
     pretrained_name_or_path: str
     adapter: str

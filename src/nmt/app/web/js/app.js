@@ -13,6 +13,12 @@ import {
 } from "./state.js";
 
 const api = new NMTApiClient(loadApiBaseUrl());
+const RUN_LABELS = {
+  baseline_eval: "Baseline evaluation",
+  full: "Full fine-tuning",
+  lora: "LoRA fine-tuning",
+  eval: "Evaluation",
+};
 
 const appState = {
   models: [],
@@ -83,18 +89,21 @@ function initTabs() {
 /* ==================== API Health & Model Loading ==================== */
 function formatModelLabel(m) {
   const tags = [];
-  if (m.promoted || m.model_key === "production") tags.push("PRODUCTION");
-  if (m.loaded) tags.push("đã nạp");
-  const bleu = m.test_metrics?.test?.bleu ?? m.val_metrics?.bleu;
-  if (typeof bleu === "number") tags.push(`BLEU ${bleu.toFixed(1)}`);
+  if (m.loaded) tags.push("Loaded");
+  const testBleu = m.test_metrics?.test?.bleu;
+  if (typeof testBleu === "number") tags.push(`Test BLEU ${testBleu.toFixed(1)}`);
   const suffix = tags.length ? ` [${tags.join(" · ")}]` : "";
-  return `${m.model_key} — ${m.model_short_name}${suffix}`;
+  return `${m.display_name || m.model_key}${suffix}`;
+}
+
+function modelLabel(modelKey) {
+  return appState.models.find((model) => model.model_key === modelKey)?.display_name || modelKey;
 }
 
 function populateModelSelects() {
   const models = appState.models.length
     ? appState.models
-    : [{ model_key: "baseline", model_short_name: "baseline", promoted: false, loaded: false }];
+    : [{ model_key: "baseline", display_name: "Pretrained baseline" }];
 
   const selectIds = [
     "translateModelSelect",
@@ -131,7 +140,7 @@ async function refreshBackendStatus() {
   const statusText = $("statusText");
   pill.classList.remove("status-online", "status-offline");
   pill.classList.add("status-loading");
-  statusText.textContent = "Đang kết nối...";
+  statusText.textContent = "Connecting…";
 
   try {
     const [health, modelsResp] = await Promise.all([api.health(), api.listModels()]);
@@ -158,7 +167,7 @@ async function refreshBackendStatus() {
     pill.classList.add("status-offline");
     statusText.textContent = "API Offline";
     populateModelSelects();
-    $("apiHealthDetails").textContent = `Không thể kết nối tới API:\n${err.message}`;
+    $("apiHealthDetails").textContent = `Cannot connect to the API:\n${err.message}`;
   }
 }
 
@@ -181,7 +190,7 @@ function initApiModal() {
     api.setBaseUrl("");
     saveApiBaseUrl("");
     await refreshBackendStatus();
-    showToast("Đã khôi phục kết nối Same-Origin.", "success");
+    showToast("Default API URL restored.", "success");
   });
 
   $("saveApiUrlBtn").addEventListener("click", async () => {
@@ -189,7 +198,7 @@ function initApiModal() {
     api.setBaseUrl(val);
     saveApiBaseUrl(val);
     await refreshBackendStatus();
-    showToast("Đã cập nhật địa chỉ API.", "success");
+    showToast("API URL updated.", "success");
     closeModal();
   });
 }
@@ -229,24 +238,24 @@ function updateSourceCounters() {
   const text = $("sourceInput").value;
   const chars = text.length;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  $("sourceCounters").textContent = `${chars.toLocaleString("vi-VN")} ký tự · ${words.toLocaleString("vi-VN")} từ`;
+  $("sourceCounters").textContent = `${chars.toLocaleString("en-US")} ${chars === 1 ? "character" : "characters"} · ${words.toLocaleString("en-US")} ${words === 1 ? "word" : "words"}`;
 }
 
 function renderHistory() {
   $("historyCount").textContent = String(appState.history.length);
   const container = $("historyList");
   if (!appState.history.length) {
-    container.innerHTML = `<p class="muted-meta">Chưa có lịch sử dịch nào.</p>`;
+    container.innerHTML = `<p class="muted-meta">No translation history yet.</p>`;
     return;
   }
 
   container.innerHTML = appState.history
     .map((item, idx) => {
-      const timeStr = new Date(item.timestamp).toLocaleString("vi-VN");
+      const timeStr = new Date(item.timestamp).toLocaleString("en-US");
       return `
         <div class="history-item" data-index="${idx}">
           <div class="history-item-top">
-            <span><strong>${escapeHtml(item.modelKey)}</strong> · ${escapeHtml(item.latencyMs)} ms</span>
+            <span><strong>${escapeHtml(modelLabel(item.modelKey))}</strong> · ${escapeHtml(item.latencyMs)} ms</span>
             <span>${escapeHtml(timeStr)}</span>
           </div>
           <div class="history-item-en">${escapeHtml(item.source)}</div>
@@ -263,7 +272,7 @@ function renderHistory() {
       $("sourceInput").value = entry.source;
       updateSourceCounters();
       setTranslationOutput(entry.translated);
-      showToast("Đã nạp lại từ lịch sử.");
+      showToast("Translation restored from history.");
     });
   });
 }
@@ -277,7 +286,7 @@ function setTranslationOutput(text) {
     $("copyOutputBtn").disabled = false;
     $("downloadOutputBtn").disabled = false;
   } else {
-    out.textContent = "Bản dịch tiếng Việt sẽ hiển thị tại đây...";
+    out.textContent = "Your Vietnamese translation will appear here.";
     out.classList.add("placeholder");
     $("copyOutputBtn").disabled = true;
     $("downloadOutputBtn").disabled = true;
@@ -287,7 +296,7 @@ function setTranslationOutput(text) {
 async function handleTranslate() {
   const text = $("sourceInput").value.trim();
   if (!text) {
-    showToast("Vui lòng nhập văn bản tiếng Anh trước khi dịch.", "error");
+    showToast("Enter English text to translate.", "error");
     return;
   }
 
@@ -315,7 +324,7 @@ async function handleTranslate() {
     });
     renderHistory();
   } catch (err) {
-    showToast(`Lỗi dịch: ${err.message}`, "error");
+    showToast(`Translation failed: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     $("translateSpinner").classList.add("hidden");
@@ -389,9 +398,9 @@ function initTranslateTab() {
     if (!appState.lastTranslation) return;
     try {
       await navigator.clipboard.writeText(appState.lastTranslation);
-      showToast("Đã sao chép bản dịch tiếng Việt!", "success");
+      showToast("Vietnamese translation copied.", "success");
     } catch {
-      showToast("Không thể truy cập clipboard.", "error");
+      showToast("Could not access the clipboard.", "error");
     }
   });
 
@@ -413,7 +422,7 @@ function initTranslateTab() {
 
   $("exportHistoryBtn").addEventListener("click", () => {
     if (!appState.history.length) {
-      showToast("Chưa có lịch sử để xuất.");
+      showToast("No history to export.");
       return;
     }
     const blob = new Blob([JSON.stringify(appState.history, null, 2)], { type: "application/json" });
@@ -428,7 +437,7 @@ function initTranslateTab() {
   $("clearHistoryBtn").addEventListener("click", () => {
     appState.history = clearHistoryStorage();
     renderHistory();
-    showToast("Đã xóa toàn bộ lịch sử dịch.");
+    showToast("Translation history cleared.");
   });
 
   renderHistory();
@@ -444,8 +453,8 @@ function renderCompareOutputs() {
   outA.classList.remove("placeholder");
   outB.classList.remove("placeholder");
 
-  $("compareLabelA").textContent = data.model_a.model_key;
-  $("compareLabelB").textContent = data.model_b.model_key;
+  $("compareLabelA").textContent = modelLabel(data.model_a.model_key);
+  $("compareLabelB").textContent = modelLabel(data.model_b.model_key);
   outA.textContent = data.model_a.translated_text;
 
   if ($("highlightDiffCheck").checked) {
@@ -454,8 +463,8 @@ function renderCompareOutputs() {
     outB.textContent = data.model_b.translated_text;
   }
 
-  $("compareMetaA").textContent = `Độ trễ: ${data.model_a.latency_ms.toFixed(1)} ms · Tokens: ${data.model_a.num_source_tokens}/${data.model_a.num_target_tokens}`;
-  $("compareMetaB").textContent = `Độ trễ: ${data.model_b.latency_ms.toFixed(1)} ms · Tokens: ${data.model_b.num_source_tokens}/${data.model_b.num_target_tokens}`;
+  $("compareMetaA").textContent = `Latency: ${data.model_a.latency_ms.toFixed(1)} ms · Tokens: ${data.model_a.num_source_tokens}/${data.model_a.num_target_tokens}`;
+  $("compareMetaB").textContent = `Latency: ${data.model_b.latency_ms.toFixed(1)} ms · Tokens: ${data.model_b.num_source_tokens}/${data.model_b.num_target_tokens}`;
   $("copyCompareA").disabled = false;
   $("copyCompareB").disabled = false;
 }
@@ -474,7 +483,7 @@ function initCompareTab() {
   $("compareBtn").addEventListener("click", async () => {
     const text = $("compareInput").value.trim();
     if (!text) {
-      showToast("Vui lòng nhập văn bản tiếng Anh để so sánh.", "error");
+      showToast("Enter English text to compare.", "error");
       return;
     }
 
@@ -493,7 +502,7 @@ function initCompareTab() {
       appState.lastCompare = res;
       renderCompareOutputs();
     } catch (err) {
-      showToast(`Lỗi so sánh: ${err.message}`, "error");
+      showToast(`Comparison failed: ${err.message}`, "error");
     } finally {
       btn.disabled = false;
       $("compareSpinner").classList.add("hidden");
@@ -503,13 +512,13 @@ function initCompareTab() {
   $("copyCompareA").addEventListener("click", async () => {
     if (!appState.lastCompare) return;
     await navigator.clipboard.writeText(appState.lastCompare.model_a.translated_text);
-    showToast("Đã sao chép bản dịch Mô hình A!", "success");
+    showToast("Model A translation copied.", "success");
   });
 
   $("copyCompareB").addEventListener("click", async () => {
     if (!appState.lastCompare) return;
     await navigator.clipboard.writeText(appState.lastCompare.model_b.translated_text);
-    showToast("Đã sao chép bản dịch Mô hình B!", "success");
+    showToast("Model B translation copied.", "success");
   });
 }
 
@@ -522,9 +531,9 @@ function setSelectedFile(file) {
 
   if (file) {
     const sizeKb = (file.size / 1024).toFixed(1);
-    $("dropzoneTitle").textContent = `Đã chọn: ${file.name}`;
-    $("dropzoneSub").textContent = `${sizeKb} KB · ${isCsv ? "Tệp CSV" : "Tệp văn bản TXT"}`;
-    $("batchStatusText").textContent = `Sẵn sàng dịch tệp "${file.name}".`;
+    $("dropzoneTitle").textContent = `Selected: ${file.name}`;
+    $("dropzoneSub").textContent = `${sizeKb} KB · ${isCsv ? "CSV file" : "TXT file"}`;
+    $("batchStatusText").textContent = `Ready to translate "${file.name}".`;
   }
 }
 
@@ -535,9 +544,9 @@ function renderBatchPreview(filename, text) {
 
   if (filename.toLowerCase().endsWith(".csv")) {
     const { headers, rows } = parseCsvPreview(text, 25);
-    $("batchPreviewMeta").textContent = `Hiển thị tối đa ${rows.length} dòng đầu tiên`;
+    $("batchPreviewMeta").textContent = `Showing the first ${rows.length} rows`;
     if (!headers.length) {
-      container.innerHTML = `<p class="muted-meta">Tệp CSV trống.</p>`;
+      container.innerHTML = `<p class="muted-meta">The CSV file is empty.</p>`;
       return;
     }
     const thead = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
@@ -548,7 +557,7 @@ function renderBatchPreview(filename, text) {
   } else {
     const lines = text.split(/\r?\n/).filter((l, idx, arr) => !(idx === arr.length - 1 && l === ""));
     const previewLines = lines.slice(0, 30);
-    $("batchPreviewMeta").textContent = `Hiển thị ${previewLines.length} / ${lines.length} dòng`;
+    $("batchPreviewMeta").textContent = `Showing ${previewLines.length} of ${lines.length} lines`;
     container.innerHTML = `<pre class="preview-pre">${escapeHtml(previewLines.join("\n"))}</pre>`;
   }
 }
@@ -587,7 +596,7 @@ function initBatchTab() {
     const btn = $("batchTranslateBtn");
     btn.disabled = true;
     $("batchSpinner").classList.remove("hidden");
-    $("batchStatusText").textContent = `Đang dịch tệp "${appState.selectedFile.name}"...`;
+    $("batchStatusText").textContent = `Translating "${appState.selectedFile.name}"...`;
 
     try {
       const { blob, filename, text } = await api.translateFile({
@@ -609,11 +618,11 @@ function initBatchTab() {
       dl.classList.remove("hidden");
 
       renderBatchPreview(filename, text);
-      $("batchStatusText").textContent = `Hoàn tất! Tệp "${filename}" đã sẵn sàng để tải xuống.`;
-      showToast("Dịch tệp hoàn tất!", "success");
+      $("batchStatusText").textContent = `Done. "${filename}" is ready to download.`;
+      showToast("File translation complete.", "success");
     } catch (err) {
-      $("batchStatusText").textContent = `Lỗi: ${err.message}`;
-      showToast(`Lỗi dịch tệp: ${err.message}`, "error");
+      $("batchStatusText").textContent = `Error: ${err.message}`;
+      showToast(`File translation failed: ${err.message}`, "error");
     } finally {
       btn.disabled = false;
       $("batchSpinner").classList.add("hidden");
@@ -638,7 +647,7 @@ function renderExperimentsView(filterQuery = "") {
   const q = filterQuery.trim().toLowerCase();
   const filtered = q
     ? runs.filter((r) =>
-        [r.run_id, r.model_short_name, r.dataset_name, r.mode, r.status]
+        [r.run_id, r.model_short_name, r.dataset_name, RUN_LABELS[r.mode] || r.mode, r.status]
           .join(" ")
           .toLowerCase()
           .includes(q)
@@ -648,7 +657,7 @@ function renderExperimentsView(filterQuery = "") {
   // KPI cards
   $("kpiTotalRuns").textContent = String(runs.length);
   const prod = runs.find((r) => r.promoted);
-  $("kpiProdRun").textContent = prod ? prod.run_id : "Chưa promote";
+  $("kpiProdRun").textContent = prod ? prod.run_id : "No promoted model";
 
   const testBleus = runs.map((r) => r.test_metrics?.test?.bleu).filter((v) => typeof v === "number");
   const testChrfs = runs.map((r) => r.test_metrics?.test?.chrf).filter((v) => typeof v === "number");
@@ -663,7 +672,7 @@ function renderExperimentsView(filterQuery = "") {
     .slice(0, 10);
 
   if (!chartRuns.length) {
-    chartEl.innerHTML = `<p class="muted-meta">Chưa có run nào có điểm Test BLEU. Hãy chạy <code>scripts/evaluate.py</code> để ghi nhận kết quả.</p>`;
+    chartEl.innerHTML = `<p class="muted-meta">No test BLEU scores are available yet.</p>`;
   } else {
     const maxBleu = Math.max(...chartRuns.map((r) => r.test_metrics.test.bleu), 1);
     chartEl.innerHTML = chartRuns
@@ -684,7 +693,7 @@ function renderExperimentsView(filterQuery = "") {
   // Table
   const tbody = $("experimentsTableBody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">Không tìm thấy thí nghiệm phù hợp.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">No matching experiments.</td></tr>`;
     return;
   }
 
@@ -696,7 +705,7 @@ function renderExperimentsView(filterQuery = "") {
         <tr>
           <td><code>${escapeHtml(r.run_id)}</code>${prodBadge}</td>
           <td>${escapeHtml(r.model_short_name)}</td>
-          <td>${escapeHtml(r.mode)}</td>
+          <td>${escapeHtml(RUN_LABELS[r.mode] || r.mode)}</td>
           <td>${escapeHtml(r.dataset_name)}</td>
           <td>${renderStatusBadge(r.status)}</td>
           <td class="num">${fmtMetric(r.val_metrics?.bleu)}</td>
@@ -716,7 +725,7 @@ async function refreshExperiments() {
     appState.experiments = resp.runs || [];
     renderExperimentsView($("experimentSearch").value);
   } catch (err) {
-    $("experimentsTableBody").innerHTML = `<tr><td colspan="10" class="empty-cell">Lỗi tải danh sách thí nghiệm: ${escapeHtml(err.message)}</td></tr>`;
+    $("experimentsTableBody").innerHTML = `<tr><td colspan="10" class="empty-cell">Could not load experiments: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
