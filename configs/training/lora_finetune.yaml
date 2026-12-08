@@ -1,0 +1,36 @@
+model:
+  gradient_checkpointing: true
+  lora:
+    enabled: true
+    r: 16
+    lora_alpha: 32
+    lora_dropout: 0.05
+    bias: none
+    merge_on_inference: true
+
+train:
+  mode: lora
+  num_train_epochs: 5.0
+  max_steps: -1
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  lr_scheduler_type: cosine
+  per_device_train_batch_size: 8
+  per_device_eval_batch_size: 16
+  gradient_accumulation_steps: 4
+  label_smoothing_factor: 0.1
+  max_grad_norm: 1.0
+  eval_strategy: epoch
+  save_strategy: epoch
+  logging_steps: 50
+  save_total_limit: 2
+  metric_for_best_model: bleu
+  greater_is_better: true
+  early_stopping_patience: 3
+  early_stopping_threshold: 0.05
+  eval_num_beams: 2
+  fp16: auto
+  bf16: auto
+  dataloader_num_workers: 2
+  prune_last_optimizer_state: true

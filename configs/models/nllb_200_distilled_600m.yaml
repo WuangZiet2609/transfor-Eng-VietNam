@@ -1,0 +1,29 @@
+model:
+  short_name: nllb_600m
+  pretrained_name_or_path: facebook/nllb-200-distilled-600M
+  adapter: nllb
+  src_prefix: ""
+  tgt_prefix: ""
+  src_lang: eng_Latn
+  tgt_lang: vie_Latn
+  max_source_length: 256
+  max_target_length: 320
+  gradient_checkpointing: true
+  lora:
+    enabled: true
+    r: 16
+    lora_alpha: 32
+    lora_dropout: 0.05
+    target_modules: ["q_proj", "v_proj", "k_proj", "out_proj"]
+    bias: none
+    merge_on_inference: true
+  decoding:
+    preset: balanced_beam
+    num_beams: 4
+    max_new_tokens: 256
+    min_new_tokens: 1
+    length_penalty: 1.0
+    no_repeat_ngram_size: 3
+    early_stopping: true
+    do_sample: false
+    batch_size: 16

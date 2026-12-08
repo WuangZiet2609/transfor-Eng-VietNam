@@ -1,0 +1,41 @@
+data:
+  name: iwslt15_envi
+  source_type: hf
+  hf_dataset_name: mt_eng_vietnamese
+  hf_dataset_config: iwslt2015-en-vi
+  hf_translation_key: translation
+  src_field: en
+  tgt_field: vi
+  domain: ted_talks
+  cleaning:
+    unicode_form: NFC
+    normalize_vi_tone: true
+    vi_tone_style: new
+    unescape_html: true
+    strip_html_tags: true
+    normalize_punctuation: true
+    lowercase: false
+  filtering:
+    min_src_words: 2
+    min_tgt_words: 2
+    max_src_words: 180
+    max_tgt_words: 250
+    min_vi_en_word_ratio: 0.40
+    max_vi_en_word_ratio: 3.00
+    min_vi_en_char_ratio: 0.35
+    max_vi_en_char_ratio: 3.20
+    drop_identical_src_tgt: true
+    identical_min_chars: 8
+    max_non_alpha_ratio: 0.65
+    deduplicate_exact: true
+    deduplicate_conflicting_src: true
+    enable_langid: false
+  splitting:
+    respect_official_splits: true
+    train_ratio: 0.80
+    val_ratio: 0.10
+    test_ratio: 0.10
+    scrub_train_eval_overlap: true
+    num_probe_samples: 10
+  cache_tokenized: true
+  num_proc: 2

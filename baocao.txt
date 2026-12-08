@@ -1,0 +1,42 @@
+BÁO CÁO DỊCH ANH → VIỆT BẰNG MÔ HÌNH GỐC
+Bắt đầu lúc 08/12/2026 15:20:23
+
+1. Gọi mô hình
+   Đọc cấu hình opus_mt_en_vi.yaml.
+   Mô hình sử dụng = Helsinki-NLP/opus-mt-en-vi
+   Kiến trúc = marian
+   Gọi ModelFactory.load ở chế độ dịch (infer) với thiết bị yêu cầu CPU.
+
+2. Nạp mô hình
+   Nạp tokenizer và trọng số mô hình qua thư mục lưu D:\Trainslate_EN_VI\checkpoints\pretrained_cache.
+   Nạp xong trên cpu sau 2.39 giây.
+
+3. Truyền câu tiếng Anh và dịch sang tiếng Việt
+   Tokenizer chuyển câu thành token. Mô hình sinh token tiếng Việt, rồi giải mã thành văn bản.
+
+   Câu 1
+   Đầu vào (EN)  = Good morning. How are you today?
+   Đầu ra  (VI)  = Chào buổi sáng, hôm nay anh thế nào?
+   Thời gian dịch = 449.0 ms
+
+   Câu 2
+   Đầu vào (EN)  = I would like a cup of coffee, please.
+   Đầu ra  (VI)  = Cho tôi một tách cà phê.
+   Thời gian dịch = 373.9 ms
+
+   Câu 3
+   Đầu vào (EN)  = Machine translation helps people communicate across languages.
+   Đầu ra  (VI)  = Việc dịch thuật bằng máy giúp người ta giao tiếp qua nhiều ngôn ngữ.
+   Thời gian dịch = 640.9 ms
+
+   Câu 4
+   Đầu vào (EN)  = Hello, how are you?
+   Đầu ra  (VI)  = Xin chào, anh khỏe không?
+   Thời gian dịch = 323.8 ms
+
+   Câu 5
+   Đầu vào (EN)  = I live in Vietnam.
+   Đầu ra  (VI)  = Tôi sống ở Việt Nam.
+   Thời gian dịch = 283.9 ms
+
+Hoàn thành 5/5 câu trong 16.04 giây.

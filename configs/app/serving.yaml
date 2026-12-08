@@ -1,0 +1,13 @@
+serving:
+  api_host: 127.0.0.1
+  api_port: 8000
+  ui_port: 8501
+  api_base_url: http://127.0.0.1:8000
+  cors_origins: ["*"]
+  default_model_key: production
+  baseline_model_key: baseline
+  max_loaded_models: 2
+  max_input_chars: 20000
+  max_batch_size: 64
+  request_timeout_seconds: 120.0
+  preload_default_model: true

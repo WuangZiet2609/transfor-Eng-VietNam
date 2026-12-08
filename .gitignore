@@ -1,0 +1,44 @@
+# Python caches & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & OS files
+.env
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Heavy datasets (keep directory markers)
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Heavy model checkpoints (keep directory markers)
+checkpoints/pretrained_cache/*
+!checkpoints/pretrained_cache/.gitkeep
+checkpoints/runs/*
+!checkpoints/runs/.gitkeep
+checkpoints/production/*
+!checkpoints/production/.gitkeep
+
+# Heavy per-run logs/binaries (keep registry and optional lightweight comparisons)
+experiments/runs/*
+!experiments/runs/.gitkeep

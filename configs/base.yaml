@@ -1,0 +1,19 @@
+project_name: en-vi-nmt
+seed: 42
+device: auto
+log_level: INFO
+
+paths:
+  project_root: .
+  data_dir: data
+  raw_dir: data/raw
+  interim_dir: data/interim
+  processed_dir: data/processed
+  checkpoints_dir: checkpoints
+  pretrained_cache_dir: checkpoints/pretrained_cache
+  checkpoints_runs_dir: checkpoints/runs
+  production_dir: checkpoints/production
+  experiments_dir: experiments
+  experiments_runs_dir: experiments/runs
+  comparisons_dir: experiments/comparisons
+  registry_path: experiments/registry.json

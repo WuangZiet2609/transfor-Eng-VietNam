@@ -1,0 +1,21 @@
+eval:
+  split: test
+  max_samples: null
+  sacrebleu_tokenize: 13a
+  compute_chrf: true
+  compute_ter: true
+  compute_bertscore: false
+  bertscore_model: xlm-roberta-base
+  compute_comet: false
+  comet_model: Unbabel/wmt22-comet-da
+  run_significance_test: true
+  bootstrap_resamples: 1000
+  profile_latency: true
+  profile_warmup_samples: 5
+  profile_benchmark_samples: 50
+  error_top_k: 20
+  length_buckets:
+    - ["short_1_10", 1, 10]
+    - ["medium_11_25", 11, 25]
+    - ["long_26_50", 26, 50]
+    - ["very_long_51_plus", 51, 10000]
