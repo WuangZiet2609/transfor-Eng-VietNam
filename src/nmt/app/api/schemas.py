@@ -109,3 +109,29 @@ class HealthResponse(BaseModel):
     device: str
     loaded_models: list[str]
     default_model_key: str
+
+
+class ExperimentRunSummary(BaseModel):
+    """Registry summary returned to the web Experiments Dashboard."""
+
+    run_id: str
+    mode: str
+    status: str
+    model_short_name: str
+    pretrained_name_or_path: str
+    adapter: str
+    dataset_name: str
+    tag: str | None = None
+    created_at: str
+    promoted: bool = False
+    is_lora: bool = False
+    val_metrics: dict[str, Any] = Field(default_factory=dict)
+    test_metrics: dict[str, Any] = Field(default_factory=dict)
+
+
+class ExperimentsListResponse(BaseModel):
+    """Response listing all recorded runs and the current production run ID."""
+
+    production_run_id: str | None = None
+    total_runs: int
+    runs: list[ExperimentRunSummary]

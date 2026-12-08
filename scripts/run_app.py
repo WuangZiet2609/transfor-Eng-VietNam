@@ -20,9 +20,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run the En-Vi NMT Translation Application.")
     parser.add_argument(
         "--mode",
-        choices=["api", "ui", "both"],
-        default="both",
-        help="Which component(s) to launch.",
+        choices=["web", "api", "ui", "both"],
+        default="web",
+        help="Component(s) to launch (`web`/`api` serves FastAPI + JS Web UI at `/`; `ui` runs Streamlit; `both` runs FastAPI + Streamlit).",
     )
     parser.add_argument("--app-config", type=Path, default=Path("configs/app/serving.yaml"))
     parser.add_argument("--model-config", type=Path, default=Path("configs/models/envit5_base.yaml"))
@@ -43,6 +43,9 @@ def main() -> None:
     project_root = Path(__file__).resolve().parents[1]
     env["PYTHONPATH"] = str(project_root / "src") + os.pathsep + env.get("PYTHONPATH", "")
     env["NMT_API_BASE_URL"] = config.serving.api_base_url
+    env["NMT_MODEL_CONFIG"] = str(args.model_config)
+    env["NMT_APP_CONFIG"] = str(args.app_config)
+    env["NMT_BASE_CONFIG"] = str(args.base_config)
 
     api_cmd = [
         sys.executable,
@@ -66,8 +69,12 @@ def main() -> None:
         str(config.serving.ui_port),
     ]
 
-    if args.mode == "api":
-        logger.info("Starting FastAPI server on http://%s:%d", config.serving.api_host, config.serving.api_port)
+    if args.mode in {"web", "api"}:
+        logger.info(
+            "Starting FastAPI + JS Web UI on http://%s:%d (API docs: /docs)",
+            config.serving.api_host,
+            config.serving.api_port,
+        )
         subprocess.run(api_cmd, env=env, check=True)
         return
 

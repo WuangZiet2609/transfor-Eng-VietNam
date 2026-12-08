@@ -5,7 +5,7 @@ TRAIN_CONFIG ?= configs/training/full_finetune.yaml
 EVAL_CONFIG ?= configs/evaluation/standard_eval.yaml
 APP_CONFIG ?= configs/app/serving.yaml
 
-.PHONY: install install-dev data train eval compare promote serve-api serve-ui serve-all test lint clean
+.PHONY: install install-dev data train eval compare promote serve-web serve-api serve-ui serve-all test lint clean
 
 install:
 	$(PYTHON) -m pip install -e .
@@ -28,6 +28,9 @@ compare:
 promote:
 	@test -n "$(RUN_ID)" || (echo "Usage: make promote RUN_ID=<run_id>" && exit 1)
 	$(PYTHON) scripts/promote_model.py --run-id $(RUN_ID)
+
+serve-web:
+	$(PYTHON) scripts/run_app.py --mode web --app-config $(APP_CONFIG)
 
 serve-api:
 	$(PYTHON) scripts/run_app.py --mode api --app-config $(APP_CONFIG)

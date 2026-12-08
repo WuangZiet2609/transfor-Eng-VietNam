@@ -46,9 +46,6 @@ def resolve_decoding_config(
         if preset_name in DECODING_PRESETS:
             data.update(DECODING_PRESETS[preset_name])
         data.update(clean_overrides)
-    elif data.get("preset") in DECODING_PRESETS:
-        # Respect explicit preset values if user didn't pass custom overrides
-        pass
     return DecodingConfig.model_validate(data)
 
 

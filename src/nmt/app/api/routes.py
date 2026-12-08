@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import time
 from typing import Annotated
 
@@ -16,11 +17,23 @@ from nmt.app.api.schemas import (
     BatchTranslateResponse,
     CompareRequest,
     CompareResponse,
+    ExperimentRunSummary,
+    ExperimentsListResponse,
     HealthResponse,
     ModelsListResponse,
     TranslateRequest,
     TranslateResponse,
 )
+
+_SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
+_MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB safety guard
+
+
+def _safe_download_stem(filename: str) -> str:
+    base = filename.replace("\\", "/").split("/")[-1]
+    stem = base.rsplit(".", 1)[0] if "." in base else base
+    cleaned = _SAFE_FILENAME_RE.sub("_", stem).strip("._-")
+    return cleaned or "translated"
 
 router = APIRouter()
 
@@ -62,6 +75,33 @@ def list_models(manager: ManagerDep) -> ModelsListResponse:
         default_model_key=manager.default_model_key,
         loaded_models=manager.loaded_model_keys(),
         models=manager.list_available_models(),
+    )
+
+
+@router.get("/api/v1/experiments", response_model=ExperimentsListResponse, tags=["experiments"])
+def list_experiments(manager: ManagerDep) -> ExperimentsListResponse:
+    runs = manager.registry.list_runs()
+    return ExperimentsListResponse(
+        production_run_id=manager.registry.get_production_run_id(),
+        total_runs=len(runs),
+        runs=[
+            ExperimentRunSummary(
+                run_id=r.run_id,
+                mode=r.mode,
+                status=r.status,
+                model_short_name=r.model_short_name,
+                pretrained_name_or_path=r.pretrained_name_or_path,
+                adapter=r.adapter,
+                dataset_name=r.dataset_name,
+                tag=r.tag,
+                created_at=r.created_at,
+                promoted=r.promoted,
+                is_lora=r.is_lora,
+                val_metrics=r.val_metrics,
+                test_metrics=r.test_metrics,
+            )
+            for r in runs
+        ],
     )
 
 
@@ -161,12 +201,11 @@ def compare_models(
     overrides = payload.decoding.model_dump(exclude_none=True) if payload.decoding else None
     try:
         key_a, translator_a = manager.get_translator(payload.model_a)
+        res_a = translator_a.translate(payload.text, decoding_overrides=overrides)
         key_b, translator_b = manager.get_translator(payload.model_b)
+        res_b = translator_b.translate(payload.text, decoding_overrides=overrides)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-    res_a = translator_a.translate(payload.text, decoding_overrides=overrides)
-    res_b = translator_b.translate(payload.text, decoding_overrides=overrides)
 
     return CompareResponse(
         source_text=payload.text,
@@ -196,7 +235,7 @@ def compare_models(
 
 
 @router.post("/api/v1/translate/file", tags=["translation"])
-async def translate_uploaded_file(
+def translate_uploaded_file(
     file: Annotated[UploadFile, File(...)],
     manager: ManagerDep,
     model_key: Annotated[str | None, Form()] = None,
@@ -205,7 +244,12 @@ async def translate_uploaded_file(
     num_beams: Annotated[int | None, Form()] = None,
 ) -> StreamingResponse:
     filename = file.filename or "document.txt"
-    raw_bytes = await file.read()
+    raw_bytes = file.file.read(_MAX_UPLOAD_BYTES + 1)
+    if len(raw_bytes) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Uploaded file exceeds maximum allowed size ({_MAX_UPLOAD_BYTES // (1024 * 1024)} MB).",
+        )
     try:
         content = raw_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -217,9 +261,13 @@ async def translate_uploaded_file(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     overrides = {"num_beams": num_beams} if num_beams is not None else None
+    safe_stem = _safe_download_stem(filename)
 
     if filename.lower().endswith(".csv"):
-        df = pd.read_csv(io.StringIO(content))
+        try:
+            df = pd.read_csv(io.StringIO(content))
+        except (pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid CSV file: {exc}") from exc
         if src_column not in df.columns:
             raise HTTPException(
                 status_code=400,
@@ -231,7 +279,7 @@ async def translate_uploaded_file(
         )
         df[tgt_column] = [r.translated_text for r in results]
         out_buffer = io.BytesIO(df.to_csv(index=False).encode("utf-8"))
-        out_name = f"{filename.rsplit('.', 1)[0]}_vi.csv"
+        out_name = f"{safe_stem}_vi.csv"
         return StreamingResponse(
             out_buffer,
             media_type="text/csv; charset=utf-8",
@@ -242,9 +290,8 @@ async def translate_uploaded_file(
     results = translator.translate_batch(lines, decoding_overrides=overrides)
     out_text = "\n".join(r.translated_text for r in results) + "\n"
     out_buffer = io.BytesIO(out_text.encode("utf-8"))
-    stem = filename.rsplit(".", 1)[0] if "." in filename else filename
     return StreamingResponse(
         out_buffer,
         media_type="text/plain; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{stem}_vi.txt"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_stem}_vi.txt"'},
     )
